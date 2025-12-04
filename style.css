@@ -1,0 +1,125 @@
+/* --- CONFIGURAÇÕES GERAIS (Acessibilidade e Reset) --- */
+:root {
+    --primary-color: #0056b3; /* Azul forte para bom contraste */
+    --secondary-color: #28a745; /* Verde sucesso */
+    --danger-color: #dc3545;
+    --bg-color: #f4f4f9;
+    --text-color: #333;
+    --card-bg: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+    line-height: 1.6;
+}
+
+/* --- LAYOUT DE CARTÕES (Login, Cadastro e Forms) --- */
+.container-center {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.card {
+    background: var(--card-bg);
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1); /* Sombra suave */
+    width: 100%;
+    max-width: 400px;
+}
+
+.card h2 { text-align: center; color: var(--primary-color); margin-top: 0; }
+
+/* --- FORMULÁRIOS --- */
+label { display: block; margin-top: 15px; font-weight: 600; font-size: 0.9rem; }
+
+input, select, textarea {
+    width: 100%;
+    padding: 12px; /* Área de clique maior (Acessibilidade Motor) */
+    margin-top: 5px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 1rem;
+}
+
+input:focus, textarea:focus {
+    border-color: var(--primary-color);
+    outline: none;
+    box-shadow: 0 0 5px rgba(0, 86, 179, 0.2);
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 5px;
+    margin-top: 20px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: bold;
+    transition: background 0.3s;
+}
+
+button:hover { filter: brightness(90%); }
+button.btn-danger { background-color: var(--danger-color); width: auto; padding: 8px 16px; margin-top: 0;}
+button.btn-success { background-color: var(--secondary-color); }
+
+/* --- BARRA DE NAVEGAÇÃO (Index) --- */
+header {
+    background-color: var(--primary-color);
+    color: white;
+    padding: 1rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+main { max-width: 800px; margin: 30px auto; padding: 0 20px; }
+
+/* --- LISTA DE OCORRÊNCIAS --- */
+.ocorrencia {
+    background: white;
+    border-left: 6px solid #ccc; /* Indicador visual lateral */
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 5px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.ocorrencia h3 { margin-top: 0; color: var(--primary-color); }
+
+.status-badge {
+    padding: 5px 10px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: white;
+}
+
+/* Cores Semânticas para Status */
+.status-ABERTO { background-color: #ffc107; color: #333; border-left-color: #ffc107; } /* Amarelo */
+.status-EM_ANALISE { background-color: #17a2b8; border-left-color: #17a2b8; } /* Azul Claro */
+.status-RESOLVIDO { background-color: #28a745; border-left-color: #28a745; } /* Verde */
+
+/* Link simples */
+a { color: var(--primary-color); text-decoration: none; font-weight: bold; }
+a:hover { text-decoration: underline; }
+
+/* --- RESPONSIVIDADE (Mobile) --- */
+@media (max-width: 600px) {
+    header { flex-direction: column; text-align: center; gap: 10px; }
+    .container-center { padding: 10px; }
+}

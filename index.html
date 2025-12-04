@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mural - Cidade em Rede</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <h1>Cidade em Rede</h1>
+        </div>
+        <div class="user-info">
+            <span id="nomeUsuario">Carregando...</span>
+            <button onclick="fazerLogout()" class="btn-danger">Sair</button>
+        </div>
+    </header>
+
+    <main>
+        <section class="card-form">
+            <h2>Relatar Novo Problema</h2>
+            <form id="formOcorrencia">
+                <label>Título do Problema</label>
+                <input type="text" id="titulo" required placeholder="Ex: Buraco na via pública">
+
+                <label>Categoria</label>
+                <select id="categoria">
+                    <option value="Pavimentação">Pavimentação (Buracos, Calçadas)</option>
+                    <option value="Iluminação">Iluminação Pública</option>
+                    <option value="Lixo">Coleta de Lixo / Limpeza</option>
+                    <option value="Água/Esgoto">Água e Esgoto</option>
+                    <option value="Segurança">Segurança</option>
+                </select>
+
+                <label>Endereço / Ponto de Referência</label>
+                <input type="text" id="endereco" required placeholder="Rua X, próximo ao número Y">
+
+                <label>Descrição Detalhada</label>
+                <textarea id="descricao" rows="4" required placeholder="Descreva a situação..."></textarea>
+
+                <button type="submit" class="btn-success">Registrar Ocorrência</button>
+            </form>
+        </section>
+
+        <section id="mural">
+            <h2>Últimas Ocorrências na Cidade</h2>
+            <div id="listaOcorrencias">Carregando dados...</div>
+        </section>
+    </main>
+
+    <script>
+        // --- 1. VERIFICAÇÃO DE SEGURANÇA ---
+        const usuarioLogado = JSON.parse(localStorage.getItem('usuarioLogado'));
+
+        if (!usuarioLogado) {
+            alert('Você precisa estar logado para acessar!');
+            window.location.href = 'login.html';
+        } else {
+            document.getElementById('nomeUsuario').innerText = `Olá, ${usuarioLogado.nome} (${usuarioLogado.tipoPerfil})`;
+            
+            // LÓGICA DE PERFIL:
+            // Se for PREFEITURA, esconde o formulário de criar nova ocorrência
+            if (usuarioLogado.tipoPerfil === 'PREFEITURA') {
+                document.querySelector('.card-form').style.display = 'none';
+            }
+        }
+
+        // --- 2. LÓGICA DO SISTEMA ---
+        const API_OCORRENCIAS = 'https://cidadeemrede.onrender.com/ocorrencias';
+
+        function fazerLogout() {
+            localStorage.removeItem('usuarioLogado');
+            window.location.href = 'login.html';
+        }
+
+        async function carregarFeed() {
+            const container = document.getElementById('listaOcorrencias');
+            try {
+                const res = await fetch(API_OCORRENCIAS);
+                const lista = await res.json();
+                
+                container.innerHTML = ''; 
+
+                lista.reverse().forEach(oc => {
+                    const div = document.createElement('div');
+                    div.className = `ocorrencia`;
+                    div.style.borderLeftColor = pegarCorStatus(oc.status);
+
+                    // Verifica se é admin para mostrar os botões
+                    let botoesAdmin = '';
+                    if (usuarioLogado.tipoPerfil === 'PREFEITURA') {
+                        botoesAdmin = `
+                            <div style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px;">
+                                <small>Ação da Prefeitura:</small><br>
+                                <button onclick="mudarStatus(${oc.id}, 'EM_ANALISE')" style="width: auto; padding: 5px 10px; font-size: 0.8rem; background: #17a2b8; margin-right: 5px;">Em Análise</button>
+                                <button onclick="mudarStatus(${oc.id}, 'RESOLVIDO')" style="width: auto; padding: 5px 10px; font-size: 0.8rem; background: #28a745;">Resolver</button>
+                            </div>
+                        `;
+                    }
+
+                    div.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+                            <h3>${oc.titulo}</h3>
+                            <span class="status-badge status-${oc.status}">${oc.status}</span>
+                        </div>
+                        <div class="meta-info" style="color: #666; font-size: 0.9rem; margin-bottom: 10px;">
+                            📍 ${oc.categoria} | 👤 ${oc.usuario ? oc.usuario.nome : 'Anônimo'}
+                        </div>
+                        <p><strong>Local:</strong> ${oc.endereco}</p>
+                        <p>${oc.descricao}</p>
+                        ${botoesAdmin} 
+                    `;
+                    container.appendChild(div);
+                });
+            } catch (erro) {
+                container.innerHTML = '<p style="color:red">Erro ao carregar ocorrências.</p>';
+            }
+        }
+
+        // Nova Função: Mudar Status (Só funciona se for Prefeitura)
+        async function mudarStatus(id, novoStatus) {
+            if(!confirm('Deseja alterar o status para ' + novoStatus + '?')) return;
+
+            try {
+                const res = await fetch(`${API_OCORRENCIAS}/${id}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: novoStatus // Envia a string direto (ex: "RESOLVIDO")
+                });
+
+                if (res.ok) {
+                    alert('Status atualizado!');
+                    carregarFeed(); // Recarrega a lista
+                } else {
+                    alert('Erro ao atualizar status.');
+                }
+            } catch (erro) {
+                console.error(erro);
+            }
+        }
+
+        // Função Criar Nova (POST) - Só Cidadão usa, mas deixamos o código aqui
+        document.getElementById('formOcorrencia').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const novaOcorrencia = {
+                titulo: document.getElementById('titulo').value,
+                categoria: document.getElementById('categoria').value,
+                endereco: document.getElementById('endereco').value,
+                descricao: document.getElementById('descricao').value,
+                usuario: { id: usuarioLogado.id }
+            };
+
+            try {
+                const res = await fetch(API_OCORRENCIAS, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(novaOcorrencia)
+                });
+
+                if (res.ok) {
+                    alert('Ocorrência registrada com sucesso!');
+                    document.getElementById('formOcorrencia').reset();
+                    carregarFeed();
+                } else {
+                    alert('Erro ao registrar.');
+                }
+            } catch (erro) {
+                alert('Erro de conexão.');
+            }
+        });
+
+        carregarFeed();
+
+        function pegarCorStatus(status) {
+            if (status === 'RESOLVIDO') return '#28a745';
+            if (status === 'EM_ANALISE') return '#17a2b8';
+            return '#ffc107'; 
+        }
+
+    </script>
+</body>
+</html>
